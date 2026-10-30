@@ -24,11 +24,11 @@ jobs:
             arch: arm64
             rid: win-arm64
             asset_name: Ultraudio-arm64.exe
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             arch: x64
             rid: linux-x64
             asset_name: Ultraudio-x64.AppImage
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             arch: arm64
             rid: linux-arm64
             asset_name: Ultraudio-arm64.AppImage
@@ -283,7 +283,7 @@ jobs:
           
       - name: Subir Artefacto temporal para Pages
         if: github.event_name == 'release' && runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: installers-windows-${{ matrix.arch }}
           path: ${{ github.workspace }}/${{ matrix.asset_name }}
