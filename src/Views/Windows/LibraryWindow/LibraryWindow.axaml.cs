@@ -19,6 +19,7 @@ public partial class LibraryWindow : Window
     private readonly Action<List<TrackModel>, bool>? _loadTracksAction;
     private List<TrackModel> _allLibraryTracks = new();
     private List<TrackModel> _currentTracks = new();
+    private bool _onlyFavorites = false;
 
     // Required by Avalonia XAML loader
     public LibraryWindow() : this(new LibraryService(new PreferencesManager()), null) { }
@@ -58,6 +59,12 @@ public partial class LibraryWindow : Window
         try
         {
             _allLibraryTracks = await _libraryService.Database.GetAllTracksAsync();
+            var favs = _libraryService.Preferences.Settings.Favorites;
+            foreach (var track in _allLibraryTracks)
+            {
+                track.IsFavorite = favs.Contains(track.PersistentId) ||
+                                   (!track.IsCueTrack && favs.Contains(track.FilePath));
+            }
             PopulateFilters();
             ApplyFilters();
         }
@@ -75,6 +82,7 @@ public partial class LibraryWindow : Window
         string? genre = CmbGenre.SelectedItem as string;
 
         var tracks = _allLibraryTracks.Where(track =>
+            (!_onlyFavorites || track.IsFavorite) &&
             (string.IsNullOrWhiteSpace(query) ||
                 track.DisplayTitle.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 track.Artist.Contains(query, StringComparison.OrdinalIgnoreCase) ||
@@ -91,7 +99,9 @@ public partial class LibraryWindow : Window
         Dispatcher.UIThread.Post(() =>
         {
             ListTracks.ItemsSource = tracks;
-            TxtTrackCount.Text = $"{tracks.Count} canción{(tracks.Count == 1 ? "" : "es")}";
+            TxtTrackCount.Text = _onlyFavorites
+                ? $"{tracks.Count} favorita{(tracks.Count == 1 ? "" : "s")} ({_allLibraryTracks.Count} total)"
+                : $"{tracks.Count} canción{(tracks.Count == 1 ? "" : "es")}";
             TxtDbInfo.Text = $"SQLite DB: {System.IO.Path.GetFileName(_libraryService.Database.DatabasePath)} ({_allLibraryTracks.Count} indexadas)";
         });
     }
@@ -155,12 +165,44 @@ public partial class LibraryWindow : Window
         ApplyFilters();
     }
 
+    private void BtnFilterFavorites_IsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        _onlyFavorites = BtnFilterFavorites.IsChecked == true;
+        ApplyFilters();
+    }
+
+    private void FavButton_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is TrackModel track)
+        {
+            track.IsFavorite = !track.IsFavorite;
+            string key = track.PersistentId;
+            if (track.IsFavorite)
+            {
+                _libraryService.Preferences.Settings.Favorites.Add(key);
+            }
+            else
+            {
+                _libraryService.Preferences.Settings.Favorites.Remove(key);
+                _libraryService.Preferences.Settings.Favorites.Remove(track.FilePath);
+            }
+            _libraryService.Preferences.Save();
+
+            if (_onlyFavorites && !track.IsFavorite)
+            {
+                ApplyFilters();
+            }
+        }
+    }
+
     private void BtnClearFilters_Click(object? sender, RoutedEventArgs e)
     {
         TxtSearch.Clear();
         CmbArtist.SelectedItem = null;
         CmbAlbum.SelectedItem = null;
         CmbGenre.SelectedItem = null;
+        BtnFilterFavorites.IsChecked = false;
+        _onlyFavorites = false;
         ApplyFilters();
     }
 

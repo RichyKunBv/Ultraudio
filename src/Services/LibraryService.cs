@@ -29,6 +29,7 @@ public class LibraryService : IDisposable
 
     public bool IsScanning => _isScanning;
     public LibraryDatabaseService Database => _db;
+    public PreferencesManager Preferences => _prefs;
 
     public LibraryService(PreferencesManager prefs, LibraryDatabaseService? db = null)
     {

@@ -25,9 +25,11 @@ public class PlaylistManager
     private bool _shuffleEnabled = false;
     private RepeatMode _repeatMode = RepeatMode.Off;
     private string _searchText = string.Empty;
+    private bool _onlyFavorites = false;
 
-    // ── Favorites persistence callback ────────────────────────────────────
+    // ── Favorites persistence callback & events ────────────────────────────
     private readonly PreferencesManager _prefs;
+    public event EventHandler<TrackModel>? FavoriteChanged;
 
     // ── Public read-only accessors ────────────────────────────────────────
     public IReadOnlyList<TrackModel> Tracks => _tracks;
@@ -39,6 +41,19 @@ public class PlaylistManager
     public TrackModel? CurrentTrack => _currentIndex >= 0 && _currentIndex < _tracks.Count
         ? _tracks[_currentIndex]
         : null;
+
+    public bool OnlyFavorites
+    {
+        get => _onlyFavorites;
+        set
+        {
+            if (_onlyFavorites != value)
+            {
+                _onlyFavorites = value;
+                ApplyFilter();
+            }
+        }
+    }
 
     public bool ShuffleEnabled
     {
@@ -82,11 +97,12 @@ public class PlaylistManager
 
         foreach (var t in tracks)
         {
-            t.IsFavorite = _prefs.Settings.Favorites.Contains(t.FilePath);
+            t.IsFavorite = _prefs.Settings.Favorites.Contains(t.PersistentId) ||
+                           (!t.IsCueTrack && _prefs.Settings.Favorites.Contains(t.FilePath));
             _allItems.Add(new PlaylistItemViewModel(t));
         }
 
-        ApplySearchFilter(_searchText);
+        ApplyFilter();
 
         if (_shuffleEnabled) BuildShuffleOrder();
 
@@ -252,13 +268,21 @@ public class PlaylistManager
     public void ApplySearchFilter(string query)
     {
         _searchText = query;
+        ApplyFilter();
+    }
+
+    public void ApplyFilter()
+    {
         _filteredItems.Clear();
         foreach (var item in _allItems)
         {
-            if (string.IsNullOrWhiteSpace(query) ||
-                item.Track.DisplayTitle.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                item.Track.Artist.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                item.Track.Album.Contains(query, StringComparison.OrdinalIgnoreCase))
+            if (_onlyFavorites && !item.Track.IsFavorite)
+                continue;
+
+            if (string.IsNullOrWhiteSpace(_searchText) ||
+                item.Track.DisplayTitle.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
+                item.Track.Artist.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ||
+                item.Track.Album.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
             {
                 _filteredItems.Add(item);
             }
@@ -270,20 +294,53 @@ public class PlaylistManager
     public void ToggleFavorite(int idx)
     {
         if (idx < 0 || idx >= _tracks.Count) return;
+        ToggleFavorite(_tracks[idx]);
+    }
 
-        var track = _tracks[idx];
+    public void ToggleFavorite(TrackModel track)
+    {
         track.IsFavorite = !track.IsFavorite;
 
+        string key = track.PersistentId;
         if (track.IsFavorite)
-            _prefs.Settings.Favorites.Add(track.FilePath);
+        {
+            _prefs.Settings.Favorites.Add(key);
+        }
         else
+        {
+            _prefs.Settings.Favorites.Remove(key);
             _prefs.Settings.Favorites.Remove(track.FilePath);
+        }
 
         _prefs.Save();
 
         // Update VMs
         foreach (var vm in _allItems.Where(v => v.Track == track))
             vm.RefreshFav();
+
+        if (_onlyFavorites && !track.IsFavorite)
+        {
+            ApplyFilter();
+        }
+
+        FavoriteChanged?.Invoke(this, track);
+    }
+
+    public void SyncFavoritesWithSettings()
+    {
+        foreach (var t in _tracks)
+        {
+            t.IsFavorite = _prefs.Settings.Favorites.Contains(t.PersistentId) ||
+                           (!t.IsCueTrack && _prefs.Settings.Favorites.Contains(t.FilePath));
+        }
+
+        foreach (var vm in _allItems)
+            vm.RefreshFav();
+
+        if (_onlyFavorites)
+        {
+            ApplyFilter();
+        }
     }
 
     // ── Shuffle ───────────────────────────────────────────────────────────
@@ -309,8 +366,16 @@ public class PlaylistManager
 
     // ── Playlist status display ───────────────────────────────────────────
 
-    public string PlaylistCountText =>
-        _tracks.Count > 0 ? $"{_filteredItems.Count} tracks" : string.Empty;
+    public string PlaylistCountText
+    {
+        get
+        {
+            if (_tracks.Count == 0) return string.Empty;
+            if (_onlyFavorites)
+                return $"{_filteredItems.Count} favoritas ({_tracks.Count} total)";
+            return $"{_filteredItems.Count} tracks";
+        }
+    }
 
     /// <summary>
     /// Gets the PlaylistItemViewModel for the current track, if any.

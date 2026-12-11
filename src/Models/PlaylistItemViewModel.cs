@@ -22,12 +22,28 @@ public class PlaylistItemViewModel : INotifyPropertyChanged
 
     public string DisplayTitle => Track.DisplayTitle;
     public string TitleColor   => _isPlaying ? UltraudioConstants.AccentGreen : UltraudioConstants.TextPrimary;
-    public string FavStar      => Track.IsFavorite ? "★" : "☆";
-    public string FavColor     => Track.IsFavorite ? UltraudioConstants.FavoriteActive : UltraudioConstants.FavoriteMuted;
+    public string FavStar      => Track.FavStar;
+    public string FavColor     => Track.FavColor;
 
-    public void RefreshFav() { OnPropertyChanged(nameof(FavStar)); OnPropertyChanged(nameof(FavColor)); }
+    public void RefreshFav()
+    {
+        OnPropertyChanged(nameof(FavStar));
+        OnPropertyChanged(nameof(FavColor));
+    }
 
-    public PlaylistItemViewModel(TrackModel track) => Track = track;
+    public PlaylistItemViewModel(TrackModel track)
+    {
+        Track = track;
+        Track.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(Track.IsFavorite) ||
+                e.PropertyName == nameof(Track.FavStar) ||
+                e.PropertyName == nameof(Track.FavColor))
+            {
+                RefreshFav();
+            }
+        };
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
     private void OnPropertyChanged([CallerMemberName] string? name = null)

@@ -50,6 +50,7 @@
                 <TextBlock Classes="bullet" Text="• Reproducir Todo: Reemplaza la cola actual y comienza la reproducción desde la primera pista."/>
                 <TextBlock Classes="bullet" Text="• Añadir a Lista: Agrega las pistas indexadas a la cola actual y vuelve a la ventana principal."/>
                 <TextBlock Classes="bullet" Text="• Sincronizar: Actualiza manualmente la biblioteca. Las carpetas monitorizadas también se sincronizan automáticamente cuando cambian."/>
+                <TextBlock Classes="bullet" Text="• Solo Favoritas: Filtra la biblioteca instantáneamente para mostrar únicamente las canciones marcadas como favoritas."/>
                 <TextBlock Classes="bullet" Text="• Formatos indexados: FLAC, WAV, AIFF, AIF, DSF y DFF."/>
                 <TextBlock Classes="p" Text="La biblioteca no requiere una carpeta especial. Solo tienes que seleccionar dónde guardas tu música. Los archivos MP3, M4A y OGG todavía no forman parte del índice automático."/>
 
@@ -59,6 +60,7 @@
                 <TextBlock Classes="bullet" Text="• Hoja CUE: Carga un archivo .cue para dividir automáticamente una pista grande (ej. un álbum completo en un solo archivo FLAC) en canciones individuales. El reproductor respetará los límites de tiempo exactos de cada pista virtual."/>
                 <TextBlock Classes="bullet" Text="• CD Audio: Si tienes activada la opción en ajustes y un disco insertado, podrás leer pistas directamente del CD (extraídas bit a bit)."/>
                 <TextBlock Classes="bullet" Text="• Guardar Lista (M3U8): Puedes exportar tu cola de reproducción actual para uso futuro."/>
+                <TextBlock Classes="bullet" Text="• Cargar Favoritos: Carga directamente todas tus pistas marcadas como favoritas en la cola de reproducción."/>
                 <TextBlock Classes="bullet" Text="• Búsqueda (Ctrl+F): Filtra rápidamente la lista de reproducción por título, artista o álbum."/>
 
                 <TextBlock Text="3. Modos de Reproducción Avanzados" Classes="h2"/>
@@ -77,6 +79,7 @@
                 <TextBlock Classes="bullet" Text="• Ctrl + S: Alternar modo Aleatorio"/>
                 <TextBlock Classes="bullet" Text="• Ctrl + R: Cambiar modo Repetir"/>
                 <TextBlock Classes="bullet" Text="• Ctrl + B: Marcar / Desmarcar pista como Favorita"/>
+                <TextBlock Classes="bullet" Text="• Ctrl + Shift + B: Alternar filtro para ver solo favoritas en la lista"/>
                 <TextBlock Classes="bullet" Text="• Ctrl + F: Activar la barra de búsqueda en la lista de reproducción"/>
 
                 <TextBlock Text="5. Teclas Multimedia Nativas y Sistema" Classes="h2"/>

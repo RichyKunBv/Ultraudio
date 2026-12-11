@@ -1,4 +1,8 @@
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using Ultraudio.Core;
 
 namespace Ultraudio.Models;
 
@@ -6,7 +10,7 @@ namespace Ultraudio.Models;
 /// Represents a single audio track in the playlist.
 /// Can be a physical file or a virtual track from a CUE sheet.
 /// </summary>
-public class TrackModel
+public class TrackModel : INotifyPropertyChanged
 {
     // ── File / Identity ────────────────────────────────────────────────────
     public string FilePath { get; set; } = string.Empty;
@@ -22,6 +26,15 @@ public class TrackModel
 
     /// <summary>End position in seconds (-1 means play to the end of file).</summary>
     public double CueEndSeconds { get; set; } = -1;
+
+    /// <summary>
+    /// Unique persistent key for favorites, playlists, and history.
+    /// Distinguishes CUE sheet tracks from whole-file tracks.
+    /// </summary>
+    public string PersistentId =>
+        IsCueTrack
+            ? $"{FilePath}#cue:{CueTrackNumber}"
+            : FilePath;
 
     // ── Metadata ───────────────────────────────────────────────────────────
     public string Title { get; set; } = string.Empty;
@@ -48,7 +61,24 @@ public class TrackModel
     public byte[]? CoverArtBytes { get; set; } = null;
 
     // ── User Data ──────────────────────────────────────────────────────────
-    public bool IsFavorite { get; set; } = false;
+    private bool _isFavorite = false;
+    public bool IsFavorite
+    {
+        get => _isFavorite;
+        set
+        {
+            if (_isFavorite != value)
+            {
+                _isFavorite = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(FavStar));
+                OnPropertyChanged(nameof(FavColor));
+            }
+        }
+    }
+
+    public string FavStar => _isFavorite ? "★" : "☆";
+    public string FavColor => _isFavorite ? UltraudioConstants.FavoriteActive : UltraudioConstants.FavoriteMuted;
 
     // ── Derived / Display ──────────────────────────────────────────────────
     /// <summary>Display name for the playlist (Title → filename fallback).</summary>
@@ -62,7 +92,7 @@ public class TrackModel
     {
         get
         {
-            var parts = new System.Collections.Generic.List<string>();
+            var parts = new List<string>();
             if (!string.IsNullOrEmpty(Format)) parts.Add(Format);
             if (BitDepth > 0) parts.Add($"{BitDepth}-bit");
             if (SampleRate > 0) parts.Add($"{SampleRate / 1000.0:0.#} kHz");
@@ -75,4 +105,8 @@ public class TrackModel
     public string DurationDisplay => Duration.ToString(@"mm\:ss");
 
     public override string ToString() => DisplayTitle;
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void OnPropertyChanged([CallerMemberName] string? name = null)
+        => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }

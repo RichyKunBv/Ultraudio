@@ -31,7 +31,7 @@ public static class UltraudioConstants
     public const string TextSecondary  = "#888888";
     public const string TextMuted      = "#555555";
     public const string FavoriteActive = "#F5C542";
-    public const string FavoriteMuted  = "#333333";
+    public const string FavoriteMuted  = "#555555";
 
     // ── Default audio settings ────────────────────────────────────────────
     public const int DefaultSampleRate = 44100;

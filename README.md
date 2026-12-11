@@ -1,6 +1,6 @@
 # Ultraudio 🎵
 
-[![Versión](https://img.shields.io/badge/Versión-v1.3.1-blue.svg)](https://github.com/RichyKunBv/Ultraudio)
+[![Versión](https://img.shields.io/badge/Versión-v1.4.0-blue.svg)](https://github.com/RichyKunBv/Ultraudio)
 [![Status](https://img.shields.io/badge/Estado-Stable-green.svg)](https://github.com/RichyKunBv/Ultraudio)
 [![Lenguaje](https://img.shields.io/badge/Lenguaje-C%23.NET-lightgrey.svg)](https://dotnet.microsoft.com/es-es/download/dotnet/10.0)
 [![GUI](https://img.shields.io/badge/GUI-Avalonia%20UI-purple.svg)](https://avaloniaui.net)
@@ -41,7 +41,7 @@ Ultraudio es un reproductor de audio Hi-Fi "Bit-Perfect" diseñado específicame
 - **Visualizador de Espectro & Tech Badges**: Análisis de frecuencias de audio (FFT) en tiempo real e insignias técnicas (ej. FLAC 24/192, ReplayGain).
 - **Biblioteca Automática (SQLite)**: Base de datos local ultrarrápida y ligera impulsada por SQLite (`Microsoft.Data.Sqlite`). Monitoreo continuo de carpetas con indexación diferencial inteligente para arranque instantáneo, sincronización automática en segundo plano y filtros combinables por artista, álbum y género.
 - **Sistema de Diagnóstico y Reporte de Errores**: Registro de logs persistente en disco con rotación automática, visor en tiempo real y herramientas directas para reportar problemas en GitHub Issues o por correo electrónico.
-- **Gestión Avanzada de Listas & Favoritos**: Guarda tus listas en formato `.m3u8`, marca pistas favoritas (Ctrl+B), búsqueda filtrada instantánea y reordena la cola a tu gusto.
+- **Gestión Avanzada de Listas & Favoritos**: Guarda tus listas en formato `.m3u8`, marca pistas favoritas (Ctrl+B), acceso rápido con filtro instantáneo de favoritas (Ctrl+Shift+B), botón de carga directa de favoritos a la cola, columna interactiva y filtro '★ Solo Favoritas' en la biblioteca, y reordena la cola a tu gusto.
 - **API Remota (HTTP)**: Servidor web integrado con puerto configurable para control remoto desde otros dispositivos en la red local.
 - **Ventanas y Documentación Integrada**: Manual de Usuario completo, Historial de Versiones, Notificador de Actualizaciones, Biblioteca y Visor de Registros.
 - **Multiplataforma Robusta**: Construido sobre Avalonia UI y .NET 10, con aislamiento inteligente por plataforma que solo expone y utiliza las librerías nativas compatibles con tu arquitectura.
@@ -72,6 +72,7 @@ Desde **Registro y reporte de errores** puedes consultar los logs de la sesión,
 - **Ctrl + ↑ / ↓**: Subir / Bajar volumen (10%)
 - **Ctrl + M**: Silenciar / Restaurar sonido (Mute)
 - **Ctrl + S / R / B**: Alternar Aleatorio / Repetir / Favorito
+- **Ctrl + Shift + B**: Alternar filtro de canciones favoritas en la lista
 - **Ctrl + F**: Buscar en la lista de reproducción
 - **Nota:** En **macOS** la tecla **Ctrl** equivale a **Command (⌘)**.
 

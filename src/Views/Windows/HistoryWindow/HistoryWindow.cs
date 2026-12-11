@@ -14,6 +14,7 @@ public partial class HistoryWindow : Window
         // Lista de versiones (más reciente primero)
         var versions = new List<string>
         {
+            "V1.4.0 - Pulido integral de favoritos y marcadores: botón de favoritos reactivo con estado visual dorado en el reproductor principal, persistencia individual para pistas virtuales CUE, acceso rápido con filtro '★ Favoritos' en la lista de reproducción (Ctrl+Shift+B), botón de carga directa de pistas favoritas en la cola y filtro '★ Solo Favoritas' con columna interactiva en la Biblioteca de música.",
             "V1.3.0 - Filtros combinables en la Biblioteca por artista, álbum y género, junto con búsqueda por texto y botón para limpiar filtros. Corrección del layout de la ventana Acerca de y actualización de la documentación.",
             "V1.2.0 - Release: Biblioteca automática con índice SQLite, búsqueda por metadatos, sincronización incremental y monitoreo de carpetas. Añadidos visor de logs persistentes con rotación automática y reporte de errores para GitHub Issues o correo electrónico. Correcciones de integración de la cola y del layout de la ventana de Biblioteca.",
             "V1.1.0 - Selector de modo de salida Bit-Perfect (WASAPI Exclusivo, ASIO en Windows x64, Hog Mode en macOS, ALSA Direct en Linux). Aislamiento y protección nativa por plataforma. Correcciones de Gapless y conmutación de dispositivos en caliente.",

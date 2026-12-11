@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
@@ -57,6 +58,10 @@ public partial class MainWindow : Window
     private DispatcherTimer? _cdTimer;
     private bool _cdWasReady = false;
 
+    // ── Favorites Visual Brushes ─────────────────────────────────────────
+    private static readonly IBrush _brushFavActive = new SolidColorBrush(Color.Parse(UltraudioConstants.FavoriteActive));
+    private static readonly IBrush _brushFavInactive = new SolidColorBrush(Color.Parse("#777777"));
+
     // ─────────────────────────────────────────────────────────────────────
 
     public MainWindow()
@@ -69,6 +74,12 @@ public partial class MainWindow : Window
 
         // ── Managers ──────────────────────────────────────────────────────
         _playlist = new PlaylistManager(_prefs);
+        _playlist.FavoriteChanged += (_, track) =>
+        {
+            if (_playlist.CurrentTrack == track)
+                UpdateFavoriteButtonVisual(track);
+            UpdatePlaylistCount();
+        };
         _session  = new SessionManager(_prefs);
         _libraryService = new LibraryService(_prefs);
         if (_prefs.Settings.LibraryFolders.Count > 0)
@@ -152,6 +163,8 @@ public partial class MainWindow : Window
                 Timer_Tick(null, EventArgs.Empty);
             }
         }
+
+        UpdateFavoriteButtonVisual(_playlist.CurrentTrack);
 
         // ── Progress timer ────────────────────────────────────────────────
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -627,11 +640,27 @@ public partial class MainWindow : Window
             BorderReplayGain.IsVisible = false;
         }
 
-        // Favorite button
-        BtnFavorite.Content = track.IsFavorite ? "★" : "☆";
+        // Favorite button visual
+        UpdateFavoriteButtonVisual(track);
 
         // Cover art
         UpdateCoverArt(track.FilePath);
+    }
+
+    private void UpdateFavoriteButtonVisual(TrackModel? track)
+    {
+        if (track != null && track.IsFavorite)
+        {
+            BtnFavorite.Content = "★";
+            BtnFavorite.Foreground = _brushFavActive;
+            ToolTip.SetTip(BtnFavorite, "Quitar de favoritos (Ctrl+B)");
+        }
+        else
+        {
+            BtnFavorite.Content = "☆";
+            BtnFavorite.Foreground = _brushFavInactive;
+            ToolTip.SetTip(BtnFavorite, "Marcar como favorito (Ctrl+B)");
+        }
     }
 
     private void UpdateCoverArt(string filePath)
@@ -663,6 +692,7 @@ public partial class MainWindow : Window
         TxtTiempoTotal.Text  = "00:00";
         SliderProgreso.Value = 0;
         BtnReproducir.Content = "▶";
+        UpdateFavoriteButtonVisual(null);
     }
 
     // ─── Navigation ───────────────────────────────────────────────────────
@@ -808,24 +838,68 @@ public partial class MainWindow : Window
     {
         if (_playlist.CurrentIndex < 0) return;
         _playlist.ToggleFavorite(_playlist.CurrentIndex);
-        // Update main star button
-        var track = _playlist.CurrentTrack;
-        if (track != null)
-            BtnFavorite.Content = track.IsFavorite ? "★" : "☆";
     }
 
     private void FavButton_Click(object? sender, RoutedEventArgs e)
     {
         if (sender is Button btn && btn.Tag is PlaylistItemViewModel vm)
         {
-            int idx = _playlist.IndexOf(vm.Track);
-            if (idx >= 0)
+            _playlist.ToggleFavorite(vm.Track);
+        }
+    }
+
+    private void BtnFilterFavs_IsCheckedChanged(object? sender, RoutedEventArgs e)
+    {
+        _playlist.OnlyFavorites = BtnFilterFavs.IsChecked == true;
+        UpdatePlaylistCount();
+    }
+
+    private async void BtnCargarFavoritos_Click(object? sender, RoutedEventArgs e)
+    {
+        var favKeys = _prefs.Settings.Favorites.ToList();
+        if (favKeys.Count == 0)
+        {
+            Log.Info("Favorites", "No hay pistas favoritas guardadas en la configuración.");
+            return;
+        }
+
+        var tracks = new List<TrackModel>();
+        await Task.Run(() =>
+        {
+            foreach (var key in favKeys)
             {
-                _playlist.ToggleFavorite(idx);
-                // Update main star if this is the current track
-                if (idx == _playlist.CurrentIndex)
-                    BtnFavorite.Content = vm.Track.IsFavorite ? "★" : "☆";
+                if (key.Contains("#cue:"))
+                {
+                    var parts = key.Split("#cue:");
+                    if (parts.Length == 2 && int.TryParse(parts[1], out int cueTrackNum) && File.Exists(parts[0]))
+                    {
+                        var cueTracks = CueParser.Parse(parts[0]);
+                        var match = cueTracks.FirstOrDefault(t => t.CueTrackNumber == cueTrackNum);
+                        if (match != null)
+                        {
+                            match.IsFavorite = true;
+                            tracks.Add(match);
+                            continue;
+                        }
+                    }
+                }
+
+                if (File.Exists(key))
+                {
+                    var t = LibraryScanner.ScanFile(key) ?? new TrackModel { FilePath = key };
+                    t.IsFavorite = true;
+                    tracks.Add(t);
+                }
             }
+        });
+
+        if (tracks.Count > 0)
+        {
+            LoadAndPlay(tracks, append: false);
+        }
+        else
+        {
+            Log.Warn("Favorites", "Ninguna de las pistas favoritas existe en el disco.");
         }
     }
 
@@ -976,6 +1050,10 @@ public partial class MainWindow : Window
                 e.Handled = true;
                 BtnRepeat_Click(null, new RoutedEventArgs());
                 break;
+            case Key.B when e.KeyModifiers == (ShortcutModifier | KeyModifiers.Shift):
+                e.Handled = true;
+                BtnFilterFavs.IsChecked = !(BtnFilterFavs.IsChecked == true);
+                break;
             case Key.B when e.KeyModifiers == ShortcutModifier:
                 e.Handled = true;
                 BtnFavorite_Click(null, new RoutedEventArgs());
@@ -1081,6 +1159,9 @@ public partial class MainWindow : Window
             LoadAndPlay(tracks, append);
         });
         await win.ShowDialog(this);
+        _playlist.SyncFavoritesWithSettings();
+        UpdateFavoriteButtonVisual(_playlist.CurrentTrack);
+        UpdatePlaylistCount();
     }
 
     private async void Logs_Click(object? sender, EventArgs e)
